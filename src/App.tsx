@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { buildView, todayIndex } from "./lib/blend";
+import { RadarMap } from "./RadarMap";
+import { buildView } from "./lib/blend";
 import { errorMessage, isAbort } from "./lib/http";
 import { placeLabel } from "./lib/format";
 import { BLEND_ID } from "./lib/models";
@@ -7,7 +8,7 @@ import { isPostalQuery, placeFromGeolocation, preferExample, searchPlaces } from
 import { loadDesk, saveDesk } from "./lib/storage";
 import type { Bundle, Place } from "./lib/types";
 import { loadForecast, peekForecast } from "./lib/weather";
-import { EmptyState, ErrorState, ForecastScreen, LoadingState, LocateButton, Mark, ModelMenu, SearchBar } from "./ui";
+import { EmptyState, ErrorState, ForecastFacts, LoadingState, LocateButton, ModelSelect, SearchBar } from "./ui";
 
 export function App() {
   const [boot] = useState(() => loadDesk() ?? { place: null as Place | null, modelId: BLEND_ID });
@@ -24,14 +25,12 @@ export function App() {
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [searching, setSearching] = useState(false);
   const [hi, setHi] = useState(0);
-  const [modelOpen, setModelOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [bundle, setBundle] = useState<Bundle | null>(null);
   const [phase, setPhase] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [selectedDay, setSelectedDay] = useState(0);
   const [now, setNow] = useState(() => new Date());
 
   const commitPlace = useCallback((next: Place) => {
@@ -40,7 +39,6 @@ export function App() {
     setQuery(label);
     setPlace(next);
     setSuggestOpen(false);
-    setModelOpen(false);
     setNotice(null);
     setAlternates([]);
   }, []);
@@ -83,7 +81,7 @@ export function App() {
           const usZip = /^\d{5}(?:-\d{4})?$/.test(q) && top?.countryCode === "US";
           if (isPostalQuery(q) && top && (found.length === 1 || usZip)) {
             commitPlace(top);
-            setAlternates(found.filter((place) => place.key !== top.key));
+            setAlternates(found.filter((item) => item.key !== top.key));
           }
         },
         (error: unknown) => {
@@ -110,7 +108,6 @@ export function App() {
     const cached = peekForecast(current);
     if (cached) {
       setBundle(cached);
-      setSelectedDay(todayIndex(cached));
       setPhase("ready");
       setLoadError(null);
       if (cached.timezone && cached.timezone !== current.timezone) {
@@ -126,7 +123,6 @@ export function App() {
       (next) => {
         if (ctrl.signal.aborted) return;
         setBundle(next);
-        setSelectedDay(todayIndex(next));
         setPhase("ready");
         if (next.timezone) {
           setPlace((prev) => (prev && prev.key === current.key && prev.timezone !== next.timezone ? { ...prev, timezone: next.timezone } : prev));
@@ -141,7 +137,7 @@ export function App() {
     return () => ctrl.abort();
   }, [place?.key, attempt]);
 
-  const view = useMemo(() => (bundle ? buildView(bundle, modelId, selectedDay, now) : null), [bundle, modelId, selectedDay, now]);
+  const view = useMemo(() => (bundle ? buildView(bundle, modelId, 0, now) : null), [bundle, modelId, now]);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -177,19 +173,6 @@ export function App() {
       if (!isAbort(error)) setNotice(errorMessage(error, "The place service didn't respond."));
     } finally {
       setSearching(false);
-    }
-  }
-
-  async function onExample(example: string) {
-    setNotice(null);
-    setQuery(example);
-    try {
-      const found = await searchPlaces(example, AbortSignal.timeout(12000));
-      const pick = preferExample(example, found);
-      if (pick) commitPlace(pick);
-      else setNotice("No place matches that.");
-    } catch (error) {
-      if (!isAbort(error)) setNotice(errorMessage(error, "The place service didn't respond."));
     }
   }
 
@@ -239,49 +222,35 @@ export function App() {
         : "";
 
   return (
-    <div className="wrap">
+    <div className="page">
       <a className="skip" href="#forecast">
         Skip to forecast
       </a>
       <header>
-        <div className="brand">
-          <Mark />
-          <div>
-            <p className="brand-name">Isobar</p>
-            <p className="brand-sub">Weather desk</p>
-          </div>
+        <div className="top">
+          <p className="word">Isobar</p>
+          <ModelSelect modelId={modelId} bundle={bundle} onChange={setModelId} />
         </div>
-        <SearchBar
-          query={query}
-          suggestions={suggestions}
-          open={suggestOpen}
-          hi={hi}
-          searching={searching}
-          onQuery={(value) => {
-            setQuery(value);
-            setNotice(null);
-          }}
-          onSubmit={onSubmit}
-          onPick={commitPlace}
-          onHi={setHi}
-          onOpen={() => {
-            setSuggestOpen(true);
-            setModelOpen(false);
-          }}
-          onClose={() => setSuggestOpen(false)}
-          onClear={onClear}
-        />
-        <LocateButton busy={locating} onClick={() => void locate()} />
-        <ModelMenu
-          modelId={modelId}
-          bundle={bundle}
-          open={modelOpen}
-          onOpenChange={(open) => {
-            setModelOpen(open);
-            if (open) setSuggestOpen(false);
-          }}
-          onChange={setModelId}
-        />
+        <div className="search-row">
+          <SearchBar
+            query={query}
+            suggestions={suggestions}
+            open={suggestOpen}
+            hi={hi}
+            searching={searching}
+            onQuery={(value) => {
+              setQuery(value);
+              setNotice(null);
+            }}
+            onSubmit={onSubmit}
+            onPick={commitPlace}
+            onHi={setHi}
+            onOpen={() => setSuggestOpen(true)}
+            onClose={() => setSuggestOpen(false)}
+            onClear={onClear}
+          />
+          <LocateButton busy={locating} onClick={() => void locate()} />
+        </div>
       </header>
       {notice && (
         <p className="notice" role="status">
@@ -302,15 +271,14 @@ export function App() {
         {summary}
       </p>
       <main id="forecast">
-        {!place && <EmptyState onExample={(example) => void onExample(example)} />}
+        {!place && <EmptyState />}
         {place && phase === "loading" && <LoadingState place={place} />}
         {place && phase === "error" && <ErrorState place={place} message={loadError ?? "The forecast didn't load."} onRetry={() => setAttempt((value) => value + 1)} />}
-        {place && phase === "ready" && bundle && view && (
-          <ForecastScreen place={place} bundle={bundle} view={view} now={now} onSelectDay={setSelectedDay} onUseBlend={() => setModelId(BLEND_ID)} />
-        )}
+        {place && phase === "ready" && bundle && view && <ForecastFacts place={place} bundle={bundle} view={view} onUseBlend={() => setModelId(BLEND_ID)} />}
+        {place && <RadarMap latitude={place.latitude} longitude={place.longitude} placeName={place.name} />}
       </main>
       <footer>
-        <p>Forecasts from Open-Meteo. US ZIPs and postal codes from Zippopotam; cities from Open-Meteo geocoding. Saved in this browser only.</p>
+        <p>Forecasts from Open-Meteo. ZIP and postal codes from Zippopotam. Cities from Open-Meteo. Saved in this browser only.</p>
         {place && (
           <button type="button" className="text-button" onClick={forget}>
             Forget this place
