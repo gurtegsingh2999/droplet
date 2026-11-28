@@ -15,6 +15,7 @@ const HOURLY = [
   "wind_direction_10m",
   "wind_gusts_10m",
   "is_day",
+  "snowfall",
 ].join(",");
 
 const DAILY = [
@@ -30,6 +31,7 @@ const DAILY = [
   "sunrise",
   "sunset",
   "uv_index_max",
+  "snowfall_sum",
 ].join(",");
 
 const cache = new Map<string, Bundle>();
@@ -105,6 +107,7 @@ function parseBundle(data: unknown, units: UnitSystem): Bundle {
       sunrise: strSeries(daily, "sunrise", info.id, dates.length)[index] ?? null,
       sunset: strSeries(daily, "sunset", info.id, dates.length)[index] ?? null,
       uvMax: numSeries(daily, "uv_index_max", info.id, dates.length)[index] ?? null,
+      snowSum: numSeries(daily, "snowfall_sum", info.id, dates.length)[index] ?? null,
     }));
     const hourlyTemp = numSeries(hourly, "temperature_2m", info.id, times.length);
     const available = hourlyTemp.some((value) => value != null) || days.some((day) => day.tempMax != null || day.tempMin != null);
@@ -127,6 +130,7 @@ function parseBundle(data: unknown, units: UnitSystem): Bundle {
       hourlyDir: numSeries(hourly, "wind_direction_10m", info.id, times.length),
       hourlyGust: numSeries(hourly, "wind_gusts_10m", info.id, times.length),
       hourlyIsDay: numSeries(hourly, "is_day", info.id, times.length),
+      hourlySnow: numSeries(hourly, "snowfall", info.id, times.length),
       days,
     };
   });

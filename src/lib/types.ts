@@ -30,6 +30,7 @@ export type DayReading = {
   sunrise: string | null;
   sunset: string | null;
   uvMax: number | null;
+  snowSum: number | null;
 };
 
 export type ModelRun = {
@@ -51,6 +52,7 @@ export type ModelRun = {
   hourlyDir: (number | null)[];
   hourlyGust: (number | null)[];
   hourlyIsDay: (number | null)[];
+  hourlySnow: (number | null)[];
   days: DayReading[];
 };
 

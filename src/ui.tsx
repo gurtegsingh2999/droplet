@@ -1,6 +1,7 @@
 import { useId, type FormEvent, type KeyboardEvent } from "react";
 import { WeatherIcon } from "./icons";
 import { BLEND_ID, MODELS } from "./lib/models";
+import { winterBrief } from "./lib/closure";
 import { formatTemp, formatWeekday, placeMeta, placeWhere } from "./lib/format";
 import type { Bundle, Place, View } from "./lib/types";
 import { weatherText } from "./lib/wmo";
@@ -176,11 +177,15 @@ export function ForecastFacts({
   place,
   bundle,
   view,
+  modelId,
+  now,
   onUseBlend,
 }: {
   place: Place;
   bundle: Bundle;
   view: View;
+  modelId: string;
+  now: Date;
   onUseBlend: () => void;
 }) {
   const where = placeWhere(place);
@@ -204,6 +209,7 @@ export function ForecastFacts({
   const unit = bundle.units.temperature === "fahrenheit" ? "F" : "C";
   const start = Math.max(0, view.days.findIndex((day) => day.date === view.today));
   const days = view.days.slice(start, start + 5);
+  const brief = winterBrief(bundle, modelId, now);
 
   return (
     <section className="facts">
@@ -217,6 +223,26 @@ export function ForecastFacts({
         {weatherText(view.current.weatherCode)}
       </p>
       <p className="source">{view.sourceLabel}</p>
+      {(brief.detail || brief.closure) && (
+        <div className="winter">
+          {brief.detail && (
+            <p className="snow" data-testid="snow">
+              {brief.detail}
+            </p>
+          )}
+          {brief.closure && (
+            <>
+              <p className="call" data-testid="closure">
+                <strong>{brief.closure.call}</strong>
+                <span>{brief.closure.percent}%</span>
+              </p>
+              <p className="estimate">
+                For {brief.closure.day}. Estimate of a work or school closure, from snow, ice, wind, and temperature. Not an official closure.
+              </p>
+            </>
+          )}
+        </div>
+      )}
       <ol className="days" aria-label="Next few days">
         {days.map((day) => {
           const empty = day.tempMax == null && day.tempMin == null;

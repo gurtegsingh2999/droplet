@@ -207,6 +207,17 @@ main { margin-top: 56px; }
 .temp span { font-size: 28px; font-weight: 400; letter-spacing: 0; margin-left: 2px; }
 .condition { margin-top: 12px; font-size: 20px; }
 .source { margin-top: 6px; color: var(--muted); font-size: 15px; }
+.winter { margin-top: 28px; }
+.snow { margin: 0; font-size: 16px; }
+.call {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 10px 0 0;
+}
+.call strong { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+.call span { font-size: 20px; font-variant-numeric: tabular-nums; }
+.estimate { margin: 4px 0 0; color: var(--muted); font-size: 13px; max-width: 34rem; }
 .muted { margin-top: 16px; color: var(--muted); }
 
 .days {

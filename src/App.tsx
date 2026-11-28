@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { RadarMap } from "./RadarMap";
 import { buildView } from "./lib/blend";
+import { winterBrief } from "./lib/closure";
 import { errorMessage, isAbort } from "./lib/http";
 import { placeLabel } from "./lib/format";
 import { BLEND_ID } from "./lib/models";
@@ -214,9 +215,10 @@ export function App() {
     }
   }
 
+  const brief = place && bundle && view?.kind === "forecast" ? winterBrief(bundle, modelId, now) : null;
   const summary =
     place && view?.kind === "forecast"
-      ? `${place.name}, ${view.sourceLabel}, ${view.current.temperature == null ? "temperature unavailable" : `${Math.round(view.current.temperature)} degrees`}`
+      ? `${place.name}, ${view.sourceLabel}, ${view.current.temperature == null ? "temperature unavailable" : `${Math.round(view.current.temperature)} degrees`}${brief?.closure ? `, ${brief.closure.call}, ${brief.closure.percent} percent` : ""}`
       : place && view?.kind === "gap"
         ? `${view.modelName} doesn't cover ${place.name}`
         : "";
@@ -274,7 +276,9 @@ export function App() {
         {!place && <EmptyState />}
         {place && phase === "loading" && <LoadingState place={place} />}
         {place && phase === "error" && <ErrorState place={place} message={loadError ?? "The forecast didn't load."} onRetry={() => setAttempt((value) => value + 1)} />}
-        {place && phase === "ready" && bundle && view && <ForecastFacts place={place} bundle={bundle} view={view} onUseBlend={() => setModelId(BLEND_ID)} />}
+        {place && phase === "ready" && bundle && view && (
+          <ForecastFacts place={place} bundle={bundle} view={view} modelId={modelId} now={now} onUseBlend={() => setModelId(BLEND_ID)} />
+        )}
         {place && <RadarMap latitude={place.latitude} longitude={place.longitude} placeName={place.name} />}
       </main>
       <footer>

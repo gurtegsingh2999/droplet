@@ -127,6 +127,7 @@ function blendDay(members: ModelRun[], index: number, date: string): DayReading 
     sunrise: firstString(members.map((member) => day(member)?.sunrise)),
     sunset: firstString(members.map((member) => day(member)?.sunset)),
     uvMax: mean(members.map((member) => day(member)?.uvMax)),
+    snowSum: mean(members.map((member) => day(member)?.snowSum)),
   };
 }
 
